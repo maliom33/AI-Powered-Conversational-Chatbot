@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chat UI</title>
+    <style>
+        :root {
+            color-scheme: light;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #eef4ff, #f8fbff 60%, #eaf2ff);
+            color: #14213d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-card {
+            width: 100%;
+            max-width: 860px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(14px);
+            border-radius: 24px;
+            box-shadow: 0 20px 45px rgba(37, 99, 235, 0.16);
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .header {
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+            color: white;
+            padding: 24px 28px;
+        }
+
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 1.5rem;
+        }
+
+        .header p {
+            margin: 0;
+            opacity: 0.95;
+        }
+
+        .chat-area {
+            padding: 22px 22px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 440px;
+        }
+
+        .message-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .avatar.ai { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+        .avatar.user { background: linear-gradient(135deg, #10b981, #059669); }
+
+        .bubble {
+            max-width: 78%;
+            padding: 14px 16px;
+            border-radius: 18px;
+            line-height: 1.6;
+            white-space: normal;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+            font-size: 0.97rem;
+        }
+
+        .bubble.ai {
+            background: linear-gradient(135deg, #f8fbff, #f1f5ff);
+            border: 1px solid #dbeafe;
+            color: #0f172a;
+            border-bottom-left-radius: 6px;
+        }
+
+        .bubble.user {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .bubble strong {
+            color: #2563eb;
+        }
+
+        .bubble code {
+            background: rgba(37, 99, 235, 0.1);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 0.92em;
+        }
+
+        .bubble .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #cbd5e1, transparent);
+            margin: 10px 0;
+        }
+
+        .typing {
+            display: inline-flex;
+            gap: 6px;
+            padding: 10px 12px;
+            background: #f8fbff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            border-bottom-left-radius: 6px;
+        }
+
+        .typing span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+            animation: bounce .8s infinite ease-in-out;
+        }
+
+        .typing span:nth-child(2) { animation-delay: .15s; }
+        .typing span:nth-child(3) { animation-delay: .3s; }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .chip {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        .chip:hover {
+            background: #eef4ff;
+            border-color: #93c5fd;
+        }
+
+        .composer {
+            border-top: 1px solid #e2e8f0;
+            padding: 16px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 92px;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            font-size: 1rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        textarea:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        .composer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        button {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            color: white;
+            font-size: 0.98rem;
+            cursor: pointer;
+            transition: transform .15s ease, box-shadow .15s ease;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        .status {
+            color: #64748b;
+            font-size: 0.92rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: .5; }
+            40% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        @media (max-width: 640px) {
+            .app-card { border-radius: 16px; }
+            .chat-area { padding: 16px 14px 12px; }
+            .bubble { max-width: 90%; }
+            .composer { padding: 12px 14px 16px; }
+            .composer-row { flex-direction: column; align-items: stretch; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-card">
+        <div class="header">
+            <h1>AI Assistant</h1>
+            <p>Ask anything and get a polished, conversational response.</p>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="message-row ai">
+                <div class="avatar ai">AI</div>
+                <div class="bubble ai">Hello! I’m ready to help. Try asking me something interesting.</div>
+            </div>
+        </div>
+
+        <div class="composer">
+            <div class="suggestions">
+                <button type="button" class="chip" data-prompt="Explain machine learning in simple words">Explain ML simply</button>
+                <button type="button" class="chip" data-prompt="Give me 5 creative study ideas for finals">Study ideas</button>
+                <button type="button" class="chip" data-prompt="Write a short professional email">Write an email</button>
+            </div>
+
+            <form id="chatForm">
+                <textarea id="prompt" placeholder="Type your prompt here..."></textarea>
+                <div class="composer-row">
+                    <div id="status" class="status">Ready when you are.</div>
+                    <button type="submit">Send</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('chatForm');
+        const promptInput = document.getElementById('prompt');
+        const status = document.getElementById('status');
+        const chatArea = document.getElementById('chatArea');
+        const suggestionChips = document.querySelectorAll('.chip');
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatText(text) {
+            const lines = String(text || '').split(/\r?\n/);
+            return lines.map((line) => {
+                let safeLine = escapeHtml(line).trim();
+
+                if (!safeLine) {
+                    return '<div class="divider"></div>';
+                }
+
+                safeLine = safeLine.replace(/^#{1,6}\s+/g, '');
+                safeLine = safeLine.replace(/^([\s>]*)([*-])\s+/g, '$1• ');
+                safeLine = safeLine.replace(/^([\s>]*)(\d+)\.\s+/g, '$1$2. ');
+                safeLine = safeLine.replace(/^[-]{3,}$/g, '<div class="divider"></div>');
+                safeLine = safeLine.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                safeLine = safeLine.replace(/`(.*?)`/g, '<code>$1</code>');
+
+                return safeLine;
+            }).join('<br>');
+        }
+
+        function addMessage(role, text) {
+            const row = document.createElement('div');
+            row.className = `message-row ${role}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${role}`;
+            avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+            const bubble = document.createElement('div');
+            bubble.className = `bubble ${role}`;
+            bubble.innerHTML = formatText(text);
+
+            row.appendChild(avatar);
+            row.appendChild(bubble);
+            chatArea.appendChild(row);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.createElement('div');
+            typing.className = 'message-row ai';
+            typing.id = 'typingIndicator';
+            typing.innerHTML = `
+                <div class="avatar ai">AI</div>
+                <div class="typing">
+                    <span></span><span></span><span></span>
+                </div>`;
+            chatArea.appendChild(typing);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function hideTyping() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        function typeReply(text, bubbleElement) {
+            let index = 0;
+            bubbleElement.textContent = '';
+            const interval = setInterval(() => {
+                bubbleElement.textContent += text[index] || '';
+                index += 1;
+                if (index >= text.length) {
+                    clearInterval(interval);
+                    bubbleElement.innerHTML = formatText(text);
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                }
+            }, 16);
+        }
+
+        suggestionChips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                promptInput.value = chip.dataset.prompt;
+                promptInput.focus();
+            });
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const prompt = promptInput.value.trim();
+
+            if (!prompt) {
+                status.textContent = 'Please enter a prompt first.';
+                return;
+            }
+
+            addMessage('user', prompt);
+            promptInput.value = '';
+            status.textContent = 'Thinking...';
+            showTyping();
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Something went wrong');
+                }
+
+                const row = document.createElement('div');
+                row.className = 'message-row ai';
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar ai';
+                avatar.textContent = 'AI';
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble ai';
+                row.appendChild(avatar);
+                row.appendChild(bubble);
+                chatArea.appendChild(row);
+                typeReply(data.reply, bubble);
+                status.textContent = 'Response ready.';
+            } catch (error) {
+                addMessage('ai', 'Sorry, I could not respond right now. ' + error.message);
+                status.textContent = 'There was an issue.';
+            } finally {
+                hideTyping();
+            }
+        });
+    </script>
+</body>
+</html>
